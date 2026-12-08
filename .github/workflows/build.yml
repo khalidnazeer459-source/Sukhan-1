@@ -1,0 +1,46 @@
+name: Build Sukhan APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack project
+        run: unzip -oq sukhan.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Prepare project
+        working-directory: sukhan
+        run: |
+          flutter create . --org com.sukhan --project-name sukhan --platforms android
+          rm -f test/widget_test.dart
+          bash tool/get_fonts.sh
+          flutter pub get
+          dart run build_runner build -d
+
+      - name: Run tests
+        working-directory: sukhan
+        run: flutter test
+
+      - name: Build APK
+        working-directory: sukhan
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sukhan-apk
+          path: sukhan/build/app/outputs/flutter-apk/app-release.apk
